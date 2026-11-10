@@ -91,40 +91,103 @@ fun generateMaze(size: Int): Array<IntArray> {
             stack.removeAt(stack.lastIndex)
         }
     }
+    // スタート地点から各通路までの距離を調べる
+    val distance = Array(size) { IntArray(size) { -1 } }
+    val parentX = Array(size) { IntArray(size) { -1 } }
+    val parentY = Array(size) { IntArray(size) { -1 } }
 
-    // アイテムを配置できる通路を集める
-    val positions = mutableListOf<Pair<Int, Int>>()
-    for (y in maze.indices) {
-        for (x in maze[y].indices) {
-            // 通路でスタート地点ではない場所
-            if (maze[y][x] == 0 && !(x == 1 && y == 1)) {
-                positions.add(Pair(x, y))
+    val queue = mutableListOf<Pair<Int, Int>>()
+    queue.add(Pair(1, 1))
+    distance[1][1] = 0
+    var farthestX = 1
+    var farthestY = 1
+
+    // BFSで通路を探索
+    var index = 0
+    while (index < queue.size) {
+        val current = queue[index]
+        index++
+
+        val x = current.first
+        val y = current.second
+
+        if (distance[y][x] > distance[farthestY][farthestX]) {
+            farthestX = x
+            farthestY = y
+        }
+
+        val dx = intArrayOf(0, 0, -1, 1)
+        val dy = intArrayOf(-1, 1, 0, 0)
+
+        for (d in 0..3) {
+            val nx = x + dx[d]
+            val ny = y + dy[d]
+
+            if (nx in 1 until size -1 &&
+                ny in 1 until size -1 &&
+                maze[ny][nx] == 0 &&
+                distance[ny][nx] == -1
+                ) {
+                distance[ny][nx] = distance[y][x] + 1
+                parentX[ny][nx] = x
+                parentY[ny][nx] = y
+                queue.add(Pair(nx, ny))
             }
         }
     }
 
-    // 配置場所をランダムな順番にする
-    val randomPositions = positions.shuffled()
+    // 最も遠い場所をドアにする
+    val doorX = farthestX
+    val doorY = farthestY
 
-    // 鍵を配置
-    val key = randomPositions[0]
+    // スタートからドアまでの道をたどる
+    val path = mutableListOf<Pair<Int, Int>>()
+
+    var x = doorX
+    var y = doorY
+
+    while (x != 1 || y != 1) {
+        path.add(Pair(x, y))
+
+        val previousX = parentX[y][x]
+        val previousY = parentY[y][x]
+
+        x = previousX
+        y = previousY
+    }
+
+    // 道の途中に鍵を配置する
+    val key = path[path.size / 2]
     maze[key.second][key.first] = 2
 
-    // ドアを配置
-    val door = randomPositions[1]
-    maze[door.second][door.first] = 3
+    // ドアを配置する
+    maze[doorY][doorX] = 3
+
+    // 鍵とドア以外の通路を集める
+    val positions = mutableListOf<Pair<Int, Int>>()
+
+    for (y in maze.indices) {
+        for (x in maze[y].indices) {
+            if (maze[y][x] == 0) {
+                positions.add(Pair(x,y))
+            }
+        }
+    }
+
+    val randomPositions = positions.shuffled()
 
     // ポーションを2個配置
-    for (i in 2..3) {
+    for (i in 0 until minOf(2, randomPositions.size)) {
         val potion = randomPositions[i]
         maze[potion.second][potion.first] = 4
     }
 
     // コインを3個配置
-    for (i in 4..6) {
+    for ( i in 2 until minOf(5, randomPositions.size)) {
         val coin = randomPositions[i]
         maze[coin.second][coin.first] = 5
     }
+
     return maze
 }
 

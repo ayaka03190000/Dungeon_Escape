@@ -230,6 +230,9 @@ fun DungeonGame() {
     var hasKey by remember { mutableStateOf(false) }
     var floorCount by remember { mutableIntStateOf(1) }
 
+    // 階層に応じたマップサイズ
+    val mapSize = 9 + (floorCount -1) * 2
+
     // 敵のステータス（初期位置 x=7, y=5）
     var enemyX by remember { mutableIntStateOf(7) }
     var enemyY by remember { mutableIntStateOf(5) }
@@ -293,8 +296,9 @@ fun DungeonGame() {
                 floorCount += 1
                 hasKey = false
 
-                // 新しい迷路を生成
-                map = generateMaze(9)
+                // 次の階層に合わせたサイズで迷路を生成
+                val newMapSize = 9 + (floorCount - 1) * 2
+                map = generateMaze(newMapSize)
 
                 // プレイヤーをスタート地点に戻す
                 playerX = 1

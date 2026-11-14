@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
 }
 
 // 迷路生成
-fun generateMaze(size: Int): Array<IntArray> {
+fun generateMaze(size: Int, keyCount: Int): Array<IntArray> {
     // 最初に全て壁にする
     val maze = Array(size) { IntArray(size) { 1 } }
 
@@ -157,8 +157,11 @@ fun generateMaze(size: Int): Array<IntArray> {
     }
 
     // 道の途中に鍵を配置する
-    val key = path[path.size / 2]
-    maze[key.second][key.first] = 2
+    for (i in 0 until keyCount) {
+        val index = path.size * (i + 1) / (keyCount + 1)
+        val key = path[index]
+        maze[key.second][key.first] = 2
+    }
 
     // ドアを配置する
     maze[doorY][doorX] = 3
@@ -216,7 +219,7 @@ fun DungeonGame() {
     // 5 = コイン
 
     var map by remember{
-        mutableStateOf(generateMaze(9))
+        mutableStateOf(generateMaze(9, 1))
     }
 
     // プレイヤーのステータス（初期位置 x=1, y=1）
@@ -227,8 +230,18 @@ fun DungeonGame() {
     var level by remember { mutableIntStateOf(1) }
     var exp by remember { mutableIntStateOf(0) }
     var score by remember { mutableIntStateOf(0) }
-    var hasKey by remember { mutableStateOf(false) }
+    var collectedKeys by remember { mutableIntStateOf(0)}
+    var requiredKeys by remember { mutableIntStateOf(1)}
     var floorCount by remember { mutableIntStateOf(1) }
+
+    // 階層に応じた必要な鍵の数
+    fun getRequiredKeys(floor: Int): Int {
+        return if (difficulty == "HARD" && floor >= 4) {
+            2
+        } else {
+            1
+        }
+    }
 
     // 階層に応じたマップサイズ
     val mapSize = 9 + (floorCount -1) * 2
@@ -291,14 +304,19 @@ fun DungeonGame() {
 
         // ドアに入る
         if (targetTile == 3) {
-            if (hasKey) {
+            if (collectedKeys >= requiredKeys) {
                 // 次の階へ進む
                 floorCount += 1
-                hasKey = false
+
+                // 次の階で必要な鍵の数
+                requiredKeys = getRequiredKeys(floorCount)
+
+                // 鍵の所持数をリセット
+                collectedKeys = 0
 
                 // 次の階層に合わせたサイズで迷路を生成
                 val newMapSize = 9 + (floorCount - 1) * 2
-                map = generateMaze(newMapSize)
+                map = generateMaze(newMapSize, requiredKeys)
 
                 // プレイヤーをスタート地点に戻す
                 playerX = 1
@@ -349,7 +367,7 @@ fun DungeonGame() {
         // 移動・アイテム処理
         when (targetTile) {
             2 -> {              // 移動先のマスが鍵のとき
-                hasKey = true           // 鍵を取得する
+                collectedKeys += 1           // 鍵を取得する
                 map[newY][newX] = 0     // 鍵をマップ上から消す
                 map = map.copyOf()
             }
@@ -437,7 +455,10 @@ fun DungeonGame() {
             // ゲームスタートボタン
             Button(
                 onClick = {
-                    map = generateMaze(9)
+                    floorCount = 1
+                    collectedKeys = 0
+                    requiredKeys = getRequiredKeys(1)
+                    map = generateMaze(9, requiredKeys)
                     playerX = 1
                     playerY = 1
                     gameState = "playing"
@@ -464,7 +485,7 @@ fun DungeonGame() {
                     .padding(24.dp, vertical = 30.dp)   // マップとステータスバーの空間
             ) {
                 Text(
-                    text = "❤ ❤ ❤  Lv.$level  Floor: $floorCount  Score: $score",
+                    text = "❤ ❤ ❤  Lv.$level  Floor: $floorCount  Keys: $collectedKeys/$requiredKeys Score: $score",
                     color = Color.White
                 )
             }

@@ -40,6 +40,38 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// 敵のデータ
+data class Enemy(
+    val x: Int,
+    val y: Int,
+    val hp: Int
+)
+
+// 敵生成
+fun generateEnemies(
+    map: Array<IntArray>,
+    floor: Int
+): List<Enemy> {
+
+    val positions = mutableListOf<Pair<Int, Int>>()
+
+    for (y in map.indices) {
+        for (x in map[y].indices) {
+
+            // 通路且つプレイヤーの初期位置ではないところに配置
+            if (map[y][x] == 0 && !(x == 1 && y == 1)) {
+                positions.add(Pair(x,y))
+            }
+        }
+    }
+
+    // 配置候補をランダムに並べ替えて、階層と同じ数だけ座標を取り出す
+    // 取り出した座標はEnemy型にする
+    return positions.shuffled().take(floor).map {
+        Enemy(it.first, it.second, 2)
+    }
+}
+
 // 迷路生成
 fun generateMaze(size: Int, keyCount: Int): Array<IntArray> {
     // 最初に全て壁にする
@@ -247,45 +279,60 @@ fun DungeonGame() {
     val mapSize = 9 + (floorCount -1) * 2
 
     // 敵のステータス（初期位置 x=7, y=5）
+    var enemies by remember {
+        mutableStateOf(listOf<Enemy>())
+    }
     var enemyX by remember { mutableIntStateOf(7) }
     var enemyY by remember { mutableIntStateOf(5) }
     var enemyHp by remember { mutableIntStateOf(2) }
 
     // 敵の移動・ターン処理
     fun moveEnemy() {
-        if (enemyHp <= 0) return
+        val updatedEnemies = enemies.toMutableList()
 
-        val dx = playerX - enemyX
-        val dy = playerY - enemyY
+        for (i in updatedEnemies.indices) {
+            val enemy = updatedEnemies[i]
 
-        var nextX = enemyX
-        var nextY = enemyY
+            if (enemy.hp <= 0) continue
 
-        // プレイヤーとの距離が大きい方に１歩進む
-        if (abs(dx) > abs(dy)) {
-            nextX += if (dx > 0) 1 else -1
-        } else {
-            nextY += if (dy > 0) 1 else -1
-        }
+            val dx = playerX - enemy.x
+            val dy = playerY - enemy.y
 
-        // 壁判定
-        if (map[nextY][nextX] == 1) {
-            nextX = enemyX
-            nextY = enemyY
-            if (abs(dx) <= abs(dy) && dx != 0) {
-                nextX += if (dx > 0) 1 else -1
-            } else if (dy != 0) {
-                nextY += if (dy > 0) 1 else -1
+            var newX = enemy.x
+            var newY = enemy.y
+
+            // プレイヤーに近づく方向を決める
+            if (abs(dx) > abs(dy)) {
+                newX += dx.compareTo(0)
+            } else {
+                newY += dy.compareTo(0)
             }
+
+            // マップの範囲外なら移動しない
+            if (newY !in map.indices || newX !in map[newY].indices) continue
+
+            // 壁なら移動しない
+            if (map[newY][newX] == 1) continue
+
+            // プレイヤーがいたら攻撃
+            if (newX == playerX && newY == playerY) {
+                hp -= 1
+                continue
+            }
+
+            // 他の敵がいたら移動しない
+            if (updatedEnemies.any {
+                it.x == newX && it.y == newY && it.hp > 0
+                }) continue
+
+            // 敵の座標を更新
+            updatedEnemies[i] = enemy.copy(
+                x = newX,
+                y = newY
+            )
         }
 
-        // 敵の移動先にプレイヤーがいる場合　-> 攻撃
-        if (nextX == playerX && nextY == playerY) {
-            if (hp > 0) hp -= 1
-        } else if (map[nextY][nextX] != 1) {
-            enemyX = nextX
-            enemyY = nextY
-        }
+        enemies = updatedEnemies
     }
 
     //プレイヤー移動・ターン処理
@@ -317,6 +364,9 @@ fun DungeonGame() {
                 // 次の階層に合わせたサイズで迷路を生成
                 val newMapSize = 9 + (floorCount - 1) * 2
                 map = generateMaze(newMapSize, requiredKeys)
+
+                // 次の階層に合わせた数の敵を配置
+                enemies = generateEnemies(map, floorCount)
 
                 // プレイヤーをスタート地点に戻す
                 playerX = 1
@@ -459,6 +509,7 @@ fun DungeonGame() {
                     collectedKeys = 0
                     requiredKeys = getRequiredKeys(1)
                     map = generateMaze(9, requiredKeys)
+                    enemies = generateEnemies(map, floorCount)
                     playerX = 1
                     playerY = 1
                     gameState = "playing"
@@ -520,11 +571,13 @@ fun DungeonGame() {
                                     5 -> Text("🪙", fontSize = 20.sp)
                                 }
 
+                                // プレイヤーは🔵で表示
                                 if (x == playerX && y == playerY) {
                                     Text("🔵", fontSize = 20.sp)
                                 }
 
-                                if (x == enemyX && y == enemyY && enemyHp > 0) {
+                                // 生存中の敵が一体でもいれば👾を表示
+                                if (enemies.any { it.x == x && it.y == y && it.hp > 0}) {
                                     Text("👾", fontSize = 20.sp)
                                 }
                             }

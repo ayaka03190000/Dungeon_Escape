@@ -282,9 +282,6 @@ fun DungeonGame() {
     var enemies by remember {
         mutableStateOf(listOf<Enemy>())
     }
-    var enemyX by remember { mutableIntStateOf(7) }
-    var enemyY by remember { mutableIntStateOf(5) }
-    var enemyHp by remember { mutableIntStateOf(2) }
 
     // 敵の移動・ターン処理
     fun moveEnemy() {
@@ -335,6 +332,48 @@ fun DungeonGame() {
         enemies = updatedEnemies
     }
 
+    // プレイヤーの攻撃処理
+    fun attackEnemy() {
+        if (hp <= 0) return
+
+        // 隣接している敵を探す
+        val enemyIndex = enemies.indexOfFirst {
+            abs(it.x - playerX) + abs(it.y - playerY) == 1 && it.hp > 0
+        }
+
+        // 隣接する敵がいなければ終了
+        if (enemyIndex == -1) return
+
+        val updatedEnemies = enemies.toMutableList()
+        val enemy = updatedEnemies[enemyIndex]
+
+        // 敵にダメージを与える
+        updatedEnemies[enemyIndex] = enemy.copy(
+            hp = enemy.hp - 1
+        )
+
+        // 敵を倒した場合
+        if (updatedEnemies[enemyIndex].hp <= 0) {
+            updatedEnemies.removeAt(enemyIndex)
+
+            score += 200
+            exp += 50
+
+            // レベルアップ
+            if (exp >= 100) {
+                level += 1
+                exp -= 100
+                maxHp += 1
+                hp = maxHp
+            }
+        }
+
+        enemies = updatedEnemies
+
+        // 敵のターン
+        moveEnemy()
+    }
+
     //プレイヤー移動・ターン処理
     fun movePlayer(dx: Int, dy: Int) {
         if (hp <= 0) return     // ゲームオーバー時
@@ -348,6 +387,11 @@ fun DungeonGame() {
 
         // 壁判定
         if (targetTile == 1) return
+
+        // 敵がいるマスには移動できない
+        if (enemies.any {
+                it.x == newX && it.y == newY && it.hp > 0
+            }) return
 
         // ドアに入る
         if (targetTile == 3) {
@@ -372,46 +416,10 @@ fun DungeonGame() {
                 playerX = 1
                 playerY = 1
 
-                // 敵のHPを回復
-                enemyHp = 2
-
-                // 新しいマップの通路から敵の配置場所を探す
-                val enemyPositions = mutableListOf<Pair<Int, Int>>()
-
-                for (y in map.indices) {
-                    for (x in map[y].indices) {
-                        if (map[y][x] == 0 && !(x == 1 && y == 1)) {
-                            enemyPositions.add(Pair(x,y))
-                        }
-                    }
-                }
-
-                // 敵をランダムな場所に配置
-                val enemyPosition = enemyPositions.random()
-                enemyX = enemyPosition.first
-                enemyY = enemyPosition.second
-
                 return
             } else {
                 return
             }
-        }
-
-        // 敵に攻撃
-        if (newX == enemyX && newY == enemyY && enemyHp > 0) {
-            enemyHp -= 1
-            if (enemyHp <= 0) {
-                score += 200
-                exp += 50
-                if (exp >= 100) {   // expが100溜まったらレベル+1
-                    level += 1
-                    exp -= 100
-                    maxHp += 1
-                    hp = maxHp  // レベルアップで最大HP+1・全回復
-                }
-            }
-            moveEnemy() // 敵のターン
-            return
         }
 
         // 移動・アイテム処理
@@ -617,8 +625,14 @@ fun DungeonGame() {
 
                     Spacer(modifier = Modifier.width(8.dp))
 
-                    // 左右ボタンの間にボタン一つ分の空白を作る
-                    Spacer(modifier = Modifier.width(72.dp))
+                    // 攻撃ボタン
+                    Button(
+                        onClick = { attackEnemy()},
+                        modifier = Modifier.width(72.dp)
+                    ) {
+                        Text("⚔", fontSize = 24.sp)
+                    }
+
                     Spacer(modifier = Modifier.width(8.dp))
 
                     // 右ボタン

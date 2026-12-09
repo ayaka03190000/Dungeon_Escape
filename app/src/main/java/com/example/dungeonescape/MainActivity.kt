@@ -337,8 +337,23 @@ fun DungeonGame() {
         if (hp <= 0) return
 
         // 隣接している敵を探す
-        val enemyIndex = enemies.indexOfFirst {
-            abs(it.x - playerX) + abs(it.y - playerY) == 1 && it.hp > 0
+        var enemyIndex = -1
+        var minDistance = Int.MAX_VALUE
+
+        for (i in enemies.indices) {
+            val enemy = enemies[i]
+
+            val dx = abs(enemy.x - playerX)
+            val dy = abs(enemy.y - playerY)
+
+            // 上下左右に隣接している敵だけを対象にする
+            if (dx + dy == 1 && enemy.hp > 0) {
+                val distance = dx + dy
+                if (distance < minDistance) {
+                    minDistance = distance
+                    enemyIndex = i
+                }
+            }
         }
 
         // 隣接する敵がいなければ終了
@@ -544,7 +559,7 @@ fun DungeonGame() {
                     .padding(24.dp, vertical = 30.dp)   // マップとステータスバーの空間
             ) {
                 Text(
-                    text = "❤ ❤ ❤  Lv.$level  Floor: $floorCount  Keys: $collectedKeys/$requiredKeys Score: $score",
+                    text = "❤ ".repeat(hp) + "  Lv.$level  Floor: $floorCount  Keys: $collectedKeys/$requiredKeys Score: $score",
                     color = Color.White
                 )
             }
@@ -584,9 +599,14 @@ fun DungeonGame() {
                                     Text("🔵", fontSize = 20.sp)
                                 }
 
-                                // 生存中の敵が一体でもいれば👾を表示
-                                if (enemies.any { it.x == x && it.y == y && it.hp > 0}) {
-                                    Text("👾", fontSize = 20.sp)
+                                // そのマスにいる敵を取得
+                                val enemy = enemies.firstOrNull {
+                                    it.x == x && it.y == y && it.hp > 0
+                                }
+
+                                // 👾とその敵のHPを表示
+                                if (enemy != null) {
+                                    Text("👾${enemy.hp}", fontSize = 12.sp)
                                 }
                             }
                         }

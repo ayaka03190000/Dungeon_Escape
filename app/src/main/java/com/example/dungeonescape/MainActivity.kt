@@ -418,6 +418,12 @@ fun DungeonGame() {
         // ドアに入る
         if (targetTile == 3) {
             if (collectedKeys >= requiredKeys) {
+                // 最終階層ならゲームクリア
+                if (floorCount == maxFloor) {
+                    gameState = "clear"
+                    return
+                }
+
                 // 次の階へ進む
                 floorCount += 1
 
@@ -680,7 +686,7 @@ fun DungeonGame() {
                 }
             }
         }
-    } else {
+    } else if(gameState == "gameover") {
         // ゲームオーバー画面
         Column(
             modifier = Modifier
@@ -731,6 +737,79 @@ fun DungeonGame() {
                     floorCount = 1
                     collectedKeys = 0
                     requiredKeys = getRequiredKeys(1)
+
+                    map = generateMaze(9, requiredKeys)
+                    enemies = generateEnemies(map, floorCount)
+
+                    playerX = 1
+                    playerY = 1
+
+                    gameState = "playing"
+                }
+            ) {
+                Text("RETRY")
+            }
+
+            // タイトルに戻るボタン
+            Button(
+                onClick = {
+                    gameState = "title"
+                }
+            ) {
+                Text("TITLE")
+            }
+        }
+    } else {
+        // ゲームクリア画面
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "GAME CLEAR!",
+                color = Color.Yellow,
+                fontSize = 36.sp
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Text(
+                text = "Congratulations!",
+                color = Color.White,
+                fontSize = 20.sp
+            )
+
+            Spacer(modifier = Modifier.height(30.dp))
+
+            Text(
+                text = "Floor: $floorCount",
+                color = Color.White,
+                fontSize = 18.sp
+            )
+
+            Text(
+                text = "Score: $score",
+                color = Color.White,
+                fontSize = 18.sp
+            )
+
+            Spacer(modifier = Modifier.height(40.dp))
+
+            // リトライボタン
+            Button(
+                onClick = {
+                    hp = 3
+                    maxHp = 3
+                    level = 1
+                    exp = 0
+                    score = 0
+                    floorCount = 1
+                    collectedKeys = 0
+                    requiredKeys = getRequiredKeys(1)
+
                     map = generateMaze(9, requiredKeys)
                     enemies = generateEnemies(map, floorCount)
 

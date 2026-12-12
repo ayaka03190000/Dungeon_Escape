@@ -52,12 +52,27 @@
 - IDE : Android Studio
 
 ## セットアップ手順
-
-
+1. このリポジトリをCloneします。
+```bash
+git clone https://github.com/ayaka03190000/Dungeon_Escape.git
+```
+2. Android Studioでプロジェクトを開きます。
+3. Gradle Syncを実行します。
+4. エミュレーターまたはAndroid端末でアプリを実行します。
 
 ## ディレクトリ構成
-
-
+Dungeon_Escape/
+├── app/
+|   └── src/
+|       └── main/
+|           ├── java/com/example/dungeonescape/
+|           |   └── MainActivity.kt
+|           ├── res/
+|           └── AndroidMainfest.xml
+├── gradle/
+├── build.gradle.kts
+├── settings.gradle.kts
+└── README.md
 
 ## 開発のきっかけ
 

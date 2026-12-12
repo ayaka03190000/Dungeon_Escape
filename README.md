@@ -61,6 +61,7 @@ git clone https://github.com/ayaka03190000/Dungeon_Escape.git
 4. エミュレーターまたはAndroid端末でアプリを実行します。
 
 ## ディレクトリ構成
+```
 Dungeon_Escape/
 ├── app/
 |   └── src/
@@ -73,9 +74,14 @@ Dungeon_Escape/
 ├── build.gradle.kts
 ├── settings.gradle.kts
 └── README.md
+```
 
 ## 開発のきっかけ
+以前、C++を用いてターミナル上で動作する迷路ゲーム「[maze-solver](https://github.com/ayaka03190000/maze-solver.git)」を開発し、DFSやBFSなどの探索アルゴリズムを実装しました。
 
+その経験から、探索アルゴリズムをさらに応用し、敵との戦闘やアイテム収集などの要素を加えたゲームを作りたいと考え、本アプリの開発を始めました。
+
+また、インターンシップでKotlinを用いたAndroidアプリ開発を経験したことをきっかけに、Androidアプリ開発に興味を持ちました。そこで、Kotlinの理解を深めながら、Androidアプリを開発することに挑戦しました。
 
 
 ## 実装上の工夫

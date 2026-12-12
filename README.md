@@ -20,7 +20,7 @@
 
 ## デモ
 ゲームのプレイ動画です。
-
+![Dungeon Escape Demo](./Dungeon_Escape_Demo.gif)
 
 
 ## アプリ概要

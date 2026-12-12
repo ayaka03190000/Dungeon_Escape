@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -330,6 +331,12 @@ fun DungeonGame() {
         }
 
         enemies = updatedEnemies
+
+        // HPが0になったらゲームオーバー
+        if (hp <= 0) {
+            hp = 0
+            gameState = "gameover"
+        }
     }
 
     // プレイヤーの攻撃処理
@@ -541,7 +548,7 @@ fun DungeonGame() {
                 Text("START GAME")
             }
         }
-    } else {
+    } else if (gameState == "playing") {
         // 縦に並べる
         Column(
             modifier = Modifier
@@ -671,6 +678,78 @@ fun DungeonGame() {
                 ) {
                     Text("↓", fontSize = 24.sp)
                 }
+            }
+        }
+    } else {
+        // ゲームオーバー画面
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "GAME OVER",
+                color = Color.Red,
+                fontSize = 36.sp
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Text(
+                text = "You Died...",
+                color = Color.White,
+                fontSize = 20.sp
+            )
+
+            Spacer(modifier = Modifier.height(30.dp))
+
+            Text(
+                text = "Floor: $floorCount",
+                color = Color.White,
+                fontSize = 18.sp
+            )
+
+            Text(
+                text = "Score: $score",
+                color = Color.White,
+                fontSize = 18.sp
+            )
+
+            Spacer(modifier = Modifier.height(40.dp))
+
+            // リトライボタン
+            Button(
+                onClick = {
+                    // 初期値に戻す
+                    hp = 3
+                    maxHp = 3
+                    level = 1
+                    exp = 0
+                    score = 0
+                    floorCount = 1
+                    collectedKeys = 0
+                    requiredKeys = getRequiredKeys(1)
+                    map = generateMaze(9, requiredKeys)
+                    enemies = generateEnemies(map, floorCount)
+
+                    playerX = 1
+                    playerY = 1
+
+                    gameState = "playing"
+                }
+            ) {
+                Text("RETRY")
+            }
+
+            // タイトルに戻るボタン
+            Button(
+                onClick = {
+                    gameState = "title"
+                }
+            ) {
+                Text("TITLE")
             }
         }
     }

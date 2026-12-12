@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -263,6 +262,9 @@ fun DungeonGame() {
     var level by remember { mutableIntStateOf(1) }
     var exp by remember { mutableIntStateOf(0) }
     var score by remember { mutableIntStateOf(0) }
+    var bestScore by remember { mutableIntStateOf(0) }
+    var startTime by remember { mutableStateOf(0L) }
+    var clearTime by remember { mutableStateOf(0L) }
     var collectedKeys by remember { mutableIntStateOf(0)}
     var requiredKeys by remember { mutableIntStateOf(1)}
     var floorCount by remember { mutableIntStateOf(1) }
@@ -275,9 +277,6 @@ fun DungeonGame() {
             1
         }
     }
-
-    // 階層に応じたマップサイズ
-    val mapSize = 9 + (floorCount -1) * 2
 
     // 敵のステータス（初期位置 x=7, y=5）
     var enemies by remember {
@@ -420,6 +419,12 @@ fun DungeonGame() {
             if (collectedKeys >= requiredKeys) {
                 // 最終階層ならゲームクリア
                 if (floorCount == maxFloor) {
+                    // クリアタイムを記録
+                    clearTime = System.currentTimeMillis() - startTime
+
+                    // 最高スコアを更新
+                    bestScore = maxOf(bestScore, score)
+
                     gameState = "clear"
                     return
                 }
@@ -541,7 +546,14 @@ fun DungeonGame() {
             // ゲームスタートボタン
             Button(
                 onClick = {
+                    hp = 3
+                    maxHp = 3
+                    level = 1
+                    exp = 0
+                    score = 0
                     floorCount = 1
+                    startTime = System.currentTimeMillis()
+                    clearTime = 0L
                     collectedKeys = 0
                     requiredKeys = getRequiredKeys(1)
                     map = generateMaze(9, requiredKeys)
@@ -729,6 +741,8 @@ fun DungeonGame() {
             Button(
                 onClick = {
                     // 初期値に戻す
+                    startTime = System.currentTimeMillis()
+                    clearTime = 0L
                     hp = 3
                     maxHp = 3
                     level = 1
@@ -753,6 +767,7 @@ fun DungeonGame() {
             // タイトルに戻るボタン
             Button(
                 onClick = {
+                    score = 0
                     gameState = "title"
                 }
             ) {
@@ -796,11 +811,31 @@ fun DungeonGame() {
                 fontSize = 18.sp
             )
 
+            Text(
+                text = "Best Score: $bestScore",
+                color = Color.Yellow,
+                fontSize = 18.sp
+            )
+
+            Text(
+                text = "Clear Time: ${
+                    "%02d:%02d".format(
+                        clearTime / 60000,
+                        (clearTime / 1000) % 60
+                    )
+                }",
+                color = Color.White,
+                fontSize = 18.sp
+            )
+
             Spacer(modifier = Modifier.height(40.dp))
 
             // リトライボタン
             Button(
                 onClick = {
+                    // 初期値に戻す
+                    startTime = System.currentTimeMillis()
+                    clearTime = 0L
                     hp = 3
                     maxHp = 3
                     level = 1
@@ -825,6 +860,7 @@ fun DungeonGame() {
             // タイトルに戻るボタン
             Button(
                 onClick = {
+                    score = 0
                     gameState = "title"
                 }
             ) {

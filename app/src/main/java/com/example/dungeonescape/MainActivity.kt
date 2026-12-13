@@ -619,9 +619,9 @@ fun DungeonGame() {
                                     5 -> Text("🪙", fontSize = 20.sp)
                                 }
 
-                                // プレイヤーは🔵で表示
+                                // プレイヤーは🧝で表示
                                 if (x == playerX && y == playerY) {
-                                    Text("🔵", fontSize = 20.sp)
+                                    Text("🧝", fontSize = 20.sp)
                                 }
 
                                 // そのマスにいる敵を取得
